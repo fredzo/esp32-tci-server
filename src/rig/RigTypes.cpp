@@ -30,4 +30,22 @@ const char* toString(RigMode mode) {
     return "Invalid";
 }
 
+const char* toString(RigVfo vfo) {
+    switch (vfo) {
+        case RigVfo::Unknown: return "-";
+        case RigVfo::A: return "A";
+        case RigVfo::B: return "B";
+    }
+    return "Invalid";
+}
+
+const char* toString(RigTuner tuner) {
+    switch (tuner) {
+        case RigTuner::Off: return "OFF";
+        case RigTuner::On: return "ON";
+        case RigTuner::Tuning: return "TUNING";
+    }
+    return "Invalid";
+}
+
 }  // namespace ets

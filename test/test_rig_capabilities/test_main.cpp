@@ -59,8 +59,11 @@ void test_skeleton_drivers_expose_no_capability_and_never_transmit() {
     for (size_t i = 0; i < registry.size(); ++i) {
         std::unique_ptr<IRigDriver> driver = registry.create(registry.at(i)->model, transport);
         TEST_ASSERT_NOT_NULL(driver.get());
-        for (RigFeature feature : kAllFeatures) {
-            TEST_ASSERT_FALSE(driver->capabilities().supports(feature));
+        TEST_ASSERT_FALSE(driver->capabilities().canControlPtt);
+        if (driver->model() != RigModel::IcomIc7300) {
+            for (RigFeature feature : kAllFeatures) {
+                TEST_ASSERT_FALSE(driver->capabilities().supports(feature));
+            }
         }
         TEST_ASSERT_FALSE(driver->setPtt(true));
         TEST_ASSERT_FALSE(driver->probe());

@@ -35,6 +35,13 @@ bool SimulatedRigDriver::refreshState(RigState& state) {
     state.mode = mode_;
     state.transmitting = false;
     state.signalDbm = nextSignalDbm();
+    state.activeVfo = RigVfo::A;
+    // Fixed simulated settings so every display page has content in development mode.
+    state.filterNumber = 2;
+    state.filterWidthHz = 2400;
+    state.tuner = RigTuner::Off;
+    state.squelchOpen = true;
+    state.rfPowerPercent = 100.0F;
     return true;
 }
 

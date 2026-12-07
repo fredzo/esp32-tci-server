@@ -25,10 +25,20 @@ menu "esp32-tci-server"
             within this delay. Project safety parameter, tune as needed.
 
     config ETS_RIG_SIMULATOR
-        bool "Simulated radio (development, no USB)"
+        bool "Simulated radio when no radio is attached"
         default y
         help
-            Starts a simulated radio (3632 kHz LSB, random S-meter, never
-            transmits) behind the rig worker until USB Host detection exists.
+            Runs a simulated radio (3632 kHz LSB, random S-meter, never
+            transmits) whenever no IC-7300 is detected on the USB port,
+            including when a PC is plugged in for development.
+
+    config ETS_NETLOG
+        bool "Broadcast the log over Wi-Fi (UDP 40002)"
+        default n
+        help
+            Mirrors every log line as a UDP broadcast on port 40002, plus a hex
+            trace of the first CI-V exchanges after each radio probe. Useful
+            while the USB port is in host mode and the console is off.
+            Read it with tools/netlog.py. Debug only: leave disabled otherwise.
 
 endmenu

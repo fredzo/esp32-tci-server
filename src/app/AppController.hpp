@@ -10,6 +10,7 @@
 #include "config/NvsConfigStore.hpp"
 #include "display/DisplayController.hpp"
 #include "network/WifiManager.hpp"
+#include "power/BatteryMonitor.hpp"
 #include "rig/RigDriverRegistry.hpp"
 #include "safety/PttSafetyManager.hpp"
 #include "tci/TciServer.hpp"
@@ -19,7 +20,10 @@
 namespace ets {
 
 // Wiring and event routing only; protocol and hardware logic stay in their modules.
-class AppController final : public IWifiListener, public ITciSessionListener, public IUsbHostListener {
+class AppController final : public IWifiListener,
+                            public ITciSessionListener,
+                            public IUsbHostListener,
+                            public IRigWorkerListener {
 public:
     AppController();
     void start();
@@ -29,14 +33,18 @@ public:
     void onTciClientDisconnected() override;
     void onTciProtocolError() override;
     void onUsbHostEvent(UsbHostEvent event) override;
+    void onRigProbeResult(RigModel model, bool detected) override;
+    void onRigLinkChanged(bool connected) override;
 
 private:
     static void eventTaskEntry(void* context);
     static void safetyTaskEntry(void* context);
+    static void housekeepingTaskEntry(void* context);
     void post(AppEvent event);
     void handle(AppEvent event);
     void runSafety();
-    void startSimulatedRig();
+    void runHousekeeping();
+    std::unique_ptr<IRigDriver> createFallbackDriver();
 
     NvsConfigStore configStore_;
     AppConfig config_;
@@ -50,6 +58,7 @@ private:
     WifiManager wifi_;
     TciServer tci_;
     UsbHostManager usb_;
+    BatteryMonitor battery_;
     QueueHandle_t events_ = nullptr;
     StaticQueue_t eventsStorage_{};
     uint8_t eventsBuffer_[16 * sizeof(AppEvent)]{};

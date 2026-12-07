@@ -1,42 +1,58 @@
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 
-#include "app/RigStateStore.hpp"
-
 namespace ets {
 
-using StatusLine = std::array<char, 41>;  // 40 visible characters + terminator
-
-struct StatusPage {
-    StatusLine title{};
-    StatusLine info{};
-    StatusLine usb{};
-    StatusLine wifi{};
-    StatusLine tci{};
-    StatusLine frequency{};
-    StatusLine modeTx{};
-    StatusLine sMeter{};
-    bool transmitting = false;
-    std::optional<float> signalDbm;
-};
-
-// HF S-meter scale (IARU Region 1 Technical Recommendation R.1): S9 = -73 dBm, 6 dB per S unit.
+// S-meter scale shared with the Nest VFO: linear from S0 (-127 dBm) to S9+60 (-13 dBm).
+// HF S units (IARU Region 1 R.1): S9 = -73 dBm, 6 dB per S unit.
 inline constexpr float kS9Dbm = -73.0F;
-inline constexpr float kDbPerSUnit = 6.0F;
-inline constexpr float kSMeterMinDbm = kS9Dbm - 9.0F * kDbPerSUnit;  // S0
-inline constexpr float kSMeterMaxDbm = kS9Dbm + 60.0F;               // S9+60
-// Fraction of the bar used by S0..S9; the rest covers S9..S9+60.
-inline constexpr float kSMeterS9Fraction = 0.6F;
+inline constexpr float kMeterMinDbm = -127.0F;
+inline constexpr float kMeterMaxDbm = -13.0F;
+inline constexpr int kMeterSpanDb = 114;
+inline constexpr int kMeterSegments = 12;
+inline constexpr float kMeterRiseMs = 40.0F;
+inline constexpr float kMeterFallDbPerSecond = 30.0F;
+inline constexpr uint32_t kPeakHoldMs = 5000;
 
-// Pure formatting: converts a snapshot into display content, no hardware access.
-StatusPage buildStatusPage(const SystemSnapshot& snapshot);
+// 0 at S0, 1 at S9+60, clamped.
+float meterFraction(float dbm);
+// `db` counted from S0: S2, S4, S6..S9 every 6 dB, then every 10 dB above S9.
+bool isMeterGraduation(int db);
+// Color segment index (0..kMeterSegments-1), incremented at each graduation.
+int meterSegment(int db);
+// "S1".."S9", "S9+10".."S9+60" (tens, floored).
+void formatSignalUnits(float dbm, char* out, size_t size);
 
-void formatSUnits(float dbm, char* out, size_t size);
-// 0.0 at S0, kSMeterS9Fraction at S9, 1.0 at S9+60; clamped.
-float sMeterFraction(float dbm);
+// "14.074.000" (MHz.kHz.Hz grouping, as on the Nest).
+void formatFrequency(uint64_t hz, char* out, size_t size);
+// Amateur band name ("20m") or nullptr outside the IARU Region 1 HF/6 m bands.
+const char* bandName(uint64_t hz);
+// "500", "2.4k", "15k".
+void formatFilterWidth(uint32_t hz, char* out, size_t size);
+// "1h02m", "3m05s".
+void formatUptime(uint64_t ms, char* out, size_t size);
+
+// LED VU-meter behaviour: fast eased rise, linear fall, peak held for kPeakHoldMs.
+class MeterAnimator {
+public:
+    void setTarget(std::optional<float> dbm, uint64_t nowMs);
+    // Advances the animation; returns true while the displayed value is changing.
+    bool update(uint64_t nowMs);
+
+    bool valid() const { return valid_; }
+    float display() const { return display_; }
+    std::optional<float> peak() const;
+
+private:
+    bool valid_ = false;
+    float target_ = kMeterMinDbm;
+    float display_ = kMeterMinDbm;
+    uint64_t displayAt_ = 0;
+    float peak_ = kMeterMinDbm;
+    uint64_t peakAt_ = 0;
+};
 
 }  // namespace ets

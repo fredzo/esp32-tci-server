@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstdint>
+#include <optional>
+
 #include <esp_err.h>
 #include <esp_event.h>
 
@@ -19,6 +22,8 @@ public:
 class WifiManager {
 public:
     esp_err_t start(const WifiCredentials& credentials, IWifiListener& listener);
+    // Signal of the associated access point, empty when not associated.
+    std::optional<int8_t> rssi() const;
 
 private:
     static void onEvent(void* context, esp_event_base_t base, int32_t id, void* data);

@@ -1,6 +1,5 @@
 #include <unity.h>
 
-#include <cstring>
 
 #include "display/DisplayModel.hpp"
 #include "rig/drivers/SimulatedRigDriver.hpp"
@@ -11,38 +10,60 @@ using namespace ets;
 void setUp() {}
 void tearDown() {}
 
-void test_s_units_follow_6db_steps_with_s9_at_minus_73() {
+void test_signal_units_match_nest_format() {
     char text[12];
-    formatSUnits(-73.0F, text, sizeof(text));
+    formatSignalUnits(-73.0F, text, sizeof(text));
     TEST_ASSERT_EQUAL_STRING("S9", text);
-    formatSUnits(-79.0F, text, sizeof(text));
+    formatSignalUnits(-79.0F, text, sizeof(text));
     TEST_ASSERT_EQUAL_STRING("S8", text);
-    formatSUnits(-63.0F, text, sizeof(text));
+    formatSignalUnits(-57.0F, text, sizeof(text));
     TEST_ASSERT_EQUAL_STRING("S9+10", text);
-    formatSUnits(-140.0F, text, sizeof(text));
-    TEST_ASSERT_EQUAL_STRING("S0", text);
+    formatSignalUnits(-140.0F, text, sizeof(text));
+    TEST_ASSERT_EQUAL_STRING("S1", text);
 }
 
-void test_s_meter_fraction_is_clamped_and_piecewise() {
-    TEST_ASSERT_TRUE(sMeterFraction(-200.0F) == 0.0F);
-    TEST_ASSERT_TRUE(sMeterFraction(kS9Dbm) == kSMeterS9Fraction);
-    TEST_ASSERT_TRUE(sMeterFraction(0.0F) == 1.0F);
-    TEST_ASSERT_TRUE(sMeterFraction(-100.0F) < sMeterFraction(-90.0F));
+void test_meter_scale_graduations_and_segments() {
+    TEST_ASSERT_TRUE(meterFraction(-200.0F) == 0.0F);
+    TEST_ASSERT_TRUE(meterFraction(0.0F) == 1.0F);
+    TEST_ASSERT_FALSE(isMeterGraduation(6));  // S1, S3, S5 hidden
+    TEST_ASSERT_TRUE(isMeterGraduation(12));
+    TEST_ASSERT_TRUE(isMeterGraduation(54));
+    TEST_ASSERT_FALSE(isMeterGraduation(60));
+    TEST_ASSERT_TRUE(isMeterGraduation(64));
+    TEST_ASSERT_EQUAL_INT(0, meterSegment(0));
+    TEST_ASSERT_EQUAL_INT(1, meterSegment(12));
+    TEST_ASSERT_EQUAL_INT(kMeterSegments - 1, meterSegment(kMeterSpanDb));
 }
 
-void test_status_page_shows_frequency_and_s_meter() {
-    SystemSnapshot snapshot;
-    snapshot.rig.connected = true;
-    snapshot.rig.model = RigModel::Simulator;
-    snapshot.rig.frequencyHz = 3632000;
-    snapshot.rig.mode = RigMode::LSB;
-    snapshot.rig.signalDbm = -63.0F;
-    const StatusPage page = buildStatusPage(snapshot);
-    TEST_ASSERT_EQUAL_STRING("3632.000 kHz", page.frequency.data());
-    TEST_ASSERT_NOT_NULL(std::strstr(page.sMeter.data(), "S9+10"));
-    TEST_ASSERT_NOT_NULL(std::strstr(page.modeTx.data(), "RX"));
+void test_frequency_band_and_filter_formatting() {
+    char text[16];
+    formatFrequency(14074000, text, sizeof(text));
+    TEST_ASSERT_EQUAL_STRING("14.074.000", text);
+    formatFrequency(3632000, text, sizeof(text));
+    TEST_ASSERT_EQUAL_STRING("3.632.000", text);
+    TEST_ASSERT_EQUAL_STRING("20m", bandName(14074000));
+    TEST_ASSERT_NULL(bandName(15000000));
+    formatFilterWidth(2400, text, sizeof(text));
+    TEST_ASSERT_EQUAL_STRING("2.4k", text);
+    formatFilterWidth(500, text, sizeof(text));
+    TEST_ASSERT_EQUAL_STRING("500", text);
 }
 
+void test_meter_rises_fast_falls_slowly_and_holds_peak() {
+    MeterAnimator meter;
+    meter.setTarget(-120.0F, 0);
+    meter.setTarget(-60.0F, 0);
+    meter.update(300);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, -60.0F, meter.display());
+    meter.setTarget(-120.0F, 300);
+    meter.update(1300);  // 30 dB/s fall
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, -90.0F, meter.display());
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, -60.0F, *meter.peak());
+    meter.update(kPeakHoldMs);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, -120.0F, *meter.peak());
+    meter.setTarget(std::nullopt, 6000);
+    TEST_ASSERT_FALSE(meter.peak().has_value());
+}
 void test_simulator_starts_at_3632_khz_and_never_transmits() {
     NullSerialTransport transport;
     SimulatedRigDriver driver(transport);
@@ -73,9 +94,10 @@ void test_simulator_validates_frequency_and_bounds_s_meter() {
 
 int main() {
     UNITY_BEGIN();
-    RUN_TEST(test_s_units_follow_6db_steps_with_s9_at_minus_73);
-    RUN_TEST(test_s_meter_fraction_is_clamped_and_piecewise);
-    RUN_TEST(test_status_page_shows_frequency_and_s_meter);
+    RUN_TEST(test_signal_units_match_nest_format);
+    RUN_TEST(test_meter_scale_graduations_and_segments);
+    RUN_TEST(test_frequency_band_and_filter_formatting);
+    RUN_TEST(test_meter_rises_fast_falls_slowly_and_holds_peak);
     RUN_TEST(test_simulator_starts_at_3632_khz_and_never_transmits);
     RUN_TEST(test_simulator_validates_frequency_and_bounds_s_meter);
     return UNITY_END();

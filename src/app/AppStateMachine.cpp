@@ -34,6 +34,8 @@ std::optional<AppState> nextAppState(AppState current, AppEvent event) {
             if (event == AppEvent::RigCommunicationLost) return AppState::DetectingRig;
             break;
         case AppState::RigUnsupported:
+            // The worker keeps probing: the radio may be switched on after the USB cable.
+            if (event == AppEvent::RigDetected) return AppState::RigConnected;
             break;
         case AppState::UsbError:
             if (event == AppEvent::UsbRecoveryRequested) return AppState::WaitingUsb;

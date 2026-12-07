@@ -58,6 +58,14 @@ esp_err_t WifiManager::start(const WifiCredentials& credentials, IWifiListener& 
     return esp_wifi_set_ps(WIFI_PS_NONE);
 }
 
+std::optional<int8_t> WifiManager::rssi() const {
+    wifi_ap_record_t ap = {};
+    if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK) {
+        return std::nullopt;
+    }
+    return ap.rssi;
+}
+
 void WifiManager::onEvent(void* context, esp_event_base_t base, int32_t id, void* data) {
     auto* self = static_cast<WifiManager*>(context);
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {

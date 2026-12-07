@@ -5,6 +5,8 @@ idf_component_register(
     INCLUDE_DIRS "."
     REQUIRES
         driver
+        esp_adc
+        esp_driver_usb_serial_jtag
         esp_event
         esp_http_server
         esp_lcd
@@ -12,4 +14,5 @@ idf_component_register(
         esp_timer
         esp_wifi
         nvs_flash
+        usb
 )

@@ -1,10 +1,10 @@
 Third-party material included in esp32-tci-server
 =================================================
 
-1. font8x8 (src/display/Font8x8.cpp)
-   Source : https://github.com/dhepper/font8x8 (font8x8_basic.h, glyphs U+0020..U+007E)
-   Author : Daniel Hepper, derived from Marcel Sondaar / IBM public domain VGA fonts
-   License: Public Domain
+1. Roboto Mono (assets/RobotoMono.ttf, rasterized into src/display/AssetData.cpp)
+   Source : https://fonts.google.com/specimen/Roboto+Mono
+   Author : The Roboto Mono Project Authors
+   License: SIL Open Font License 1.1 (assets/OFL.txt)
 
 2. LILYGO T-Display-S3 board data (src/display/TDisplayS3Pins.hpp, src/display/St7789Panel.cpp)
    Source : https://github.com/Xinyuan-LilyGO/T-Display-S3
@@ -35,4 +35,10 @@ Third-party material included in esp32-tci-server
    SOFTWARE.
 
 Framework components used (not vendored): ESP-IDF (Apache-2.0) via PlatformIO
-espressif32 platform; Unity test framework (MIT) for host tests.
+espressif32 platform; espressif/usb_host_cp210x_vcp and usb_host_cdc_acm
+(Apache-2.0) via the ESP Component Registry; Unity test framework (MIT) for
+host tests.
+
+IC-7300 meter calibration points (src/rig/drivers/IcomCiv.cpp) are factual
+values cross-checked against the Icom CI-V reference guide and Hamlib's
+rigs/icom/ic7300.c tables; no Hamlib code is included.

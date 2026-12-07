@@ -85,6 +85,10 @@ struct RigCapabilities {
     }
 };
 
+enum class RigVfo : uint8_t { Unknown, A, B };
+enum class RigTuner : uint8_t { Off, On, Tuning };
+
+// Optional fields stay empty when the driver cannot read them; no value is ever guessed.
 struct RigState {
     RigModel model = RigModel::Unknown;
     bool connected = false;
@@ -96,9 +100,22 @@ struct RigState {
     std::optional<float> signalRaw;
     std::optional<float> txPowerWatts;
     std::optional<float> swr;
+
+    std::optional<uint8_t> transceiverId;  // e.g. CI-V "read transceiver ID" reply
+    RigVfo activeVfo = RigVfo::Unknown;
+    std::optional<uint8_t> filterNumber;  // radio filter preset (Icom FIL1..FIL3)
+    std::optional<uint32_t> filterWidthHz;
+    std::optional<RigTuner> tuner;
+    std::optional<bool> squelchOpen;
+    std::optional<float> rfPowerPercent;  // TX power setting, not the measured output
+    std::optional<float> alc;             // 0..1 = inside the radio's ALC zone
+    std::optional<float> compressionDb;
+    std::optional<float> drainCurrentA;
 };
 
 const char* toString(RigModel model);
 const char* toString(RigMode mode);
+const char* toString(RigVfo vfo);
+const char* toString(RigTuner tuner);
 
 }  // namespace ets

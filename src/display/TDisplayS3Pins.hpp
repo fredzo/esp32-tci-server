@@ -21,6 +21,9 @@ inline constexpr int kPinLcdCs = 6;
 inline constexpr int kPinLcdDc = 7;
 inline constexpr int kPinLcdWr = 8;
 inline constexpr int kPinLcdRd = 9;
+inline constexpr int kPinButtonBoot = 0;  // BUTTON_1, also the BOOT strapping pin
+inline constexpr int kPinButtonKey = 14;  // BUTTON_2
+inline constexpr int kPinBatteryVolt = 4;  // BAT_VOLT, behind a 1:2 divider (factory example)
 
 inline constexpr int kLcdHorizontalRes = 320;
 inline constexpr int kLcdVerticalRes = 170;

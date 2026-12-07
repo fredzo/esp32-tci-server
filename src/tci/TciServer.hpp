@@ -35,6 +35,8 @@ public:
     esp_err_t start(uint16_t port, ITciSessionListener& listener);
     void stop();
     bool isRunning() const { return server_ != nullptr; }
+    // Shared with other HTTP endpoints (screenshot).
+    httpd_handle_t httpServer() const { return server_; }
 
 private:
     static constexpr size_t kMaxFrameLength = 512;

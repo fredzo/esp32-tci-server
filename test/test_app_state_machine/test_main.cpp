@@ -54,6 +54,12 @@ void test_unrecognized_rig() {
     TEST_ASSERT_EQUAL(AppState::RigUnsupported, machine.state());
 }
 
+void test_late_rig_answer_connects_from_unsupported() {
+    AppStateMachine machine = machineIn(AppState::RigUnsupported);
+    TEST_ASSERT_TRUE(machine.handle(AppEvent::RigDetected).accepted);
+    TEST_ASSERT_EQUAL(AppState::RigConnected, machine.state());
+}
+
 void test_enumeration_failure_goes_to_usb_error() {
     AppStateMachine machine = machineIn(AppState::UsbEnumerating);
     machine.handle(AppEvent::UsbEnumerationFailed);
@@ -106,6 +112,7 @@ int main() {
     RUN_TEST(test_booting_only_accepts_boot_completed);
     RUN_TEST(test_nominal_path_to_rig_connected);
     RUN_TEST(test_unrecognized_rig);
+    RUN_TEST(test_late_rig_answer_connects_from_unsupported);
     RUN_TEST(test_enumeration_failure_goes_to_usb_error);
     RUN_TEST(test_detach_returns_to_waiting_from_every_post_boot_state);
     RUN_TEST(test_usb_fault_from_rig_connected);

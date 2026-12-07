@@ -52,4 +52,35 @@ void RigStateStore::setTci(TciServerStatus status, uint8_t clients) {
     ++state_.version;
 }
 
+void RigStateStore::setWifiSsid(const char* ssid) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    state_.ssid.fill('\0');
+    if (ssid != nullptr) {
+        std::strncpy(state_.ssid.data(), ssid, state_.ssid.size() - 1);
+    }
+    ++state_.version;
+}
+
+void RigStateStore::setWifiRssi(std::optional<int8_t> rssi) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (state_.wifiRssi != rssi) {
+        state_.wifiRssi = rssi;
+        ++state_.version;
+    }
+}
+
+void RigStateStore::setUsb(UsbMode mode, uint16_t vid, uint16_t pid) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    state_.usbMode = mode;
+    state_.usbVid = vid;
+    state_.usbPid = pid;
+    ++state_.version;
+}
+
+void RigStateStore::setPower(const PowerStatus& power) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    state_.power = power;
+    ++state_.version;
+}
+
 }  // namespace ets
