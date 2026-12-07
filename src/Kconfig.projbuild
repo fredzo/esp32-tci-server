@@ -1,0 +1,34 @@
+menu "esp32-tci-server"
+
+    config ETS_TCI_PORT
+        int "TCI WebSocket listening port"
+        range 1 65535
+        default 40001
+        help
+            TCP port of the TCI WebSocket server.
+            TODO(verify): 40001 is the commonly used ExpertSDR TCI port; confirm
+            against the TCI protocol specification.
+
+    config ETS_PTT_MAX_TX_SECONDS
+        int "Maximum network-controlled TX duration (s)"
+        range 1 600
+        default 180
+        help
+            Remote TX is forced back to RX after this duration.
+
+    config ETS_PTT_HEARTBEAT_TIMEOUT_MS
+        int "Remote TX heartbeat timeout (ms)"
+        range 500 60000
+        default 5000
+        help
+            Remote TX is forced back to RX if no client heartbeat is seen
+            within this delay. Project safety parameter, tune as needed.
+
+    config ETS_RIG_SIMULATOR
+        bool "Simulated radio (development, no USB)"
+        default y
+        help
+            Starts a simulated radio (3632 kHz LSB, random S-meter, never
+            transmits) behind the rig worker until USB Host detection exists.
+
+endmenu

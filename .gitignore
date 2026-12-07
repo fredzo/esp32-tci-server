@@ -1,0 +1,9 @@
+.pio/
+.vscode/
+build/
+managed_components/
+dependencies.lock
+src/config/DevWifiSecrets.hpp
+sdkconfig
+sdkconfig.*
+!sdkconfig.defaults
