@@ -367,11 +367,14 @@ void DisplayController::drawMain(Canvas& canvas, const SystemSnapshot& snapshot)
     constexpr Label kLabels[] = {{0, "0"},    {12, "2"},   {24, "4"},    {36, "6"},   {42, "7"},   {48, "8"},   {54, "9"},
                                  {64, "+10"}, {74, "+20"}, {84, "+30"}, {94, "+40"}, {104, "+50"}, {114, "+60"}};
     // Right to left so each label can be nudged left of its right neighbour instead of overlapping it.
-    int nextLabelX = kBarX + kBarWidth + 2;
+    // +50 and +60 sit with their tick between the digit and the trailing 0, using the right margin.
+    int nextLabelX = panel_.width() + 2;
     for (int i = static_cast<int>(std::size(kLabels)) - 1; i >= 0; --i) {
         const Label& label = kLabels[i];
         const int width = Canvas::textWidth(kFontSmall, label.text);
-        const int labelX = std::min(dbToBarX(static_cast<float>(label.db)) - width / 2, nextLabelX - width - 2);
+        const int tickX = std::min(dbToBarX(static_cast<float>(label.db)), kBarX + kBarWidth - 1);
+        const int preferredX = label.db >= 104 ? tickX - 2 * kFontSmall.advance : tickX - width / 2;
+        const int labelX = std::min(preferredX, nextLabelX - width - 2);
         canvas.text(kFontSmall, labelX, kBarY + kBarHeight + 5, label.text, label.db > 54 ? kAmber : kWhite);
         nextLabelX = labelX;
     }
