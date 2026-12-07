@@ -15,6 +15,9 @@ so the whole chain can be developed and demonstrated on a desk.
 ## Features
 
 - **TCI 2.1 server**: frequency (read/write), mode, RX/TX state and `rx_sensors` S-meter streaming.
+  Extensions for the Nest VFO, sent on change: `device`, `rig_vfo`, `rig_filter`, `rig_tuner`,
+  `rig_squelch`, `drive`, `split_enable`; and `rig_tx_meters` (Po, SWR, ALC, COMP, Id) while
+  transmitting, once a client sends `tx_sensors_enable:true,<ms>;`.
 - **IC-7300 Mk1 over USB CI-V** (factory settings: address `94h`, transceive ON), auto-detected
   when plugged in:
   model ID, VFO frequency, mode, filter width, RX/TX, tuner, S-meter, squelch, RF power, split,
@@ -23,7 +26,10 @@ so the whole chain can be developed and demonstrated on a desk.
 - **Anti-aliased display** (Roboto Mono) with the same look as the Nest VFO: big frequency,
   waterfall-colored S-meter with LED-style fall-back and a 5 s violet peak hold.
 - **Status header** with icons: USB (PC / radio), Wi-Fi strength, battery level and external power.
-- **Four pages**, cycled with the **BOOT** button:
+- **Four pages**, cycled with a short press on the **BOOT** button. On MAIN, the display switches
+  to TX METERS while transmitting and back to MAIN afterwards (other pages are left alone).
+- **Simulator TX**: in simulator mode, hold **BOOT** (≥ 0.6 s) to simulate transmission with live
+  TX meters until release. With a real radio, a long press only changes page.
 
 | Page          | Content                                                                  |
 |---------------|--------------------------------------------------------------------------|

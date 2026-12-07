@@ -155,6 +155,9 @@ void RigWorker::execute(const RigCommand& command) {
             // Only RX requests reach the driver until remote TX is implemented with its safeguards.
             ok = !command.ptt && driver_->setPtt(false);
             break;
+        case RigCommandType::SimulateTx:
+            ok = driver_->simulateTx(command.ptt);
+            break;
     }
     if (!ok) {
         ESP_LOGW(kTag, "command %d rejected", static_cast<int>(command.type));

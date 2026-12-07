@@ -11,6 +11,7 @@ enum class RigCommandType : uint8_t {
     SetFrequency,
     SetMode,
     SetPtt,
+    SimulateTx,  // simulator only: real drivers ignore it
 };
 
 enum class RigCommandPriority : uint8_t {

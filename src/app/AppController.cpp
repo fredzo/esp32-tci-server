@@ -25,7 +25,7 @@ uint64_t nowMs() {
 
 }  // namespace
 
-AppController::AppController() : rigWorker_(store_), display_(store_), tci_(store_, rigWorker_) {}
+AppController::AppController() : rigWorker_(store_), display_(store_, rigWorker_), tci_(store_, rigWorker_) {}
 
 void AppController::start() {
     logBootBanner();

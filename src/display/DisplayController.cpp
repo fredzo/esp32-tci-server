@@ -150,17 +150,27 @@ void DisplayController::run() {
     uint32_t lastVersion = UINT32_MAX;
     int64_t lastSecond = -1;
     for (;;) {
-        bool dirty = false;
-        if (buttonPressed()) {
-            page_ = static_cast<Page>((static_cast<int>(page_) + 1) % static_cast<int>(Page::Count));
-            dirty = true;
-        }
-        if (const int requested = requestedPage_.exchange(-1); requested >= 0) {
-            page_ = static_cast<Page>(requested);
-            dirty = true;
-        }
         const SystemSnapshot snapshot = store_.snapshot();
         const uint64_t nowMs = static_cast<uint64_t>(esp_timer_get_time() / 1000);
+        bool dirty = handleButton(snapshot, nowMs);
+        if (const int requested = requestedPage_.exchange(-1); requested >= 0) {
+            page_ = static_cast<Page>(requested);
+            autoMeters_ = false;
+            dirty = true;
+        }
+        // MAIN follows the TX state; any other page chosen by the user is left alone.
+        if (snapshot.rig.transmitting != wasTransmitting_) {
+            wasTransmitting_ = snapshot.rig.transmitting;
+            if (wasTransmitting_ && page_ == Page::Main) {
+                page_ = Page::Meters;
+                autoMeters_ = true;
+                dirty = true;
+            } else if (!wasTransmitting_ && autoMeters_) {
+                autoMeters_ = false;
+                page_ = Page::Main;
+                dirty = true;
+            }
+        }
         if (snapshot.version != lastVersion) {
             lastVersion = snapshot.version;
             dirty = true;
@@ -179,7 +189,7 @@ void DisplayController::run() {
     }
 }
 
-bool DisplayController::buttonPressed() {
+bool DisplayController::buttonChanged() {
     const bool level = gpio_get_level(static_cast<gpio_num_t>(tdisplays3::kPinButtonBoot)) != 0;
     if (level == buttonLevel_) {
         buttonStable_ = 0;
@@ -190,7 +200,37 @@ bool DisplayController::buttonPressed() {
     }
     buttonStable_ = 0;
     buttonLevel_ = level;
-    return !level;
+    return true;
+}
+
+// Short press: next page on release. Long press on the simulator: TX until the button is released.
+bool DisplayController::handleButton(const SystemSnapshot& snapshot, uint64_t nowMs) {
+    bool pageChanged = false;
+    if (buttonChanged()) {
+        if (!buttonLevel_) {
+            pressedAtMs_ = nowMs;
+            longPress_ = false;
+        } else if (!longPress_) {
+            page_ = static_cast<Page>((static_cast<int>(page_) + 1) % static_cast<int>(Page::Count));
+            autoMeters_ = false;
+            pageChanged = true;
+        }
+    }
+    if (!buttonLevel_ && !longPress_ && nowMs - pressedAtMs_ >= kLongPressMs &&
+        snapshot.rig.model == RigModel::Simulator) {
+        longPress_ = true;
+    }
+    const bool wantTx = !buttonLevel_ && longPress_;
+    if (wantTx != simulatedTx_) {
+        RigCommand command;
+        command.type = RigCommandType::SimulateTx;
+        command.priority = RigCommandPriority::User;
+        command.ptt = wantTx;
+        if (rigSink_.submit(command)) {
+            simulatedTx_ = wantTx;
+        }
+    }
+    return pageChanged;
 }
 
 void DisplayController::showPage(int index) {

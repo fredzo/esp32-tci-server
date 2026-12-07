@@ -8,7 +8,8 @@
 
 namespace ets {
 
-// Development radio without hardware: tunable VFO A and a random-walk S-meter. Never transmits.
+// Development radio without hardware: tunable VFO A, random-walk S-meter and fake TX meters while
+// simulateTx() is held. Never transmits.
 class SimulatedRigDriver final : public IRigDriver {
 public:
     static constexpr uint64_t kInitialFrequencyHz = 3632000;
@@ -29,10 +30,13 @@ public:
     bool setFrequency(uint64_t hz) override;
     bool setMode(RigMode mode) override;
     bool setPtt(bool enabled) override;
+    bool simulateTx(bool enabled) override;
 
 private:
     uint32_t nextRandom();
     float nextSignalDbm();
+    float randomUnit();
+    void nextTxMeters(RigState& state);
 
     uint64_t frequencyHz_ = kInitialFrequencyHz;
     RigMode mode_ = RigMode::LSB;
@@ -40,6 +44,9 @@ private:
     uint32_t steps_ = 0;
     float levelDbm_ = -85.0F;
     float targetDbm_ = -85.0F;
+    bool keyed_ = false;
+    float powerW_ = 0.0F;
+    float powerTargetW_ = 0.0F;
 };
 
 }  // namespace ets

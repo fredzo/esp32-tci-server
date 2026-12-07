@@ -4,6 +4,7 @@
 #include <cinttypes>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string_view>
 
 #include "app/Version.hpp"
@@ -25,6 +26,14 @@ void sendf(ITciOutput& out, const char* fmt, Args... args) {
 
 void sendText(ITciOutput& out, const char* text) {
     out.send(text, std::char_traits<char>::length(text));
+}
+
+void formatOptional(char* text, size_t size, std::optional<float> value, const char* fmt) {
+    if (value) {
+        std::snprintf(text, size, fmt, static_cast<double>(*value));
+    } else {
+        std::snprintf(text, size, "-");
+    }
 }
 
 // Single receiver (0) and single channel (A = 0) in this version.
@@ -49,6 +58,46 @@ void TciSession::onConnected(const SystemSnapshot& snapshot, ITciOutput& out, ui
     sendText(out, "modulations_list:am,lsb,usb,cw,nfm,digl,digu;");
     sendText(out, "ready;");
     onTick(snapshot, out, nowMs);
+}
+
+void TciSession::sendIfChanged(size_t slot, const char* line, ITciOutput& out) {
+    std::array<char, kInfoLineSize>& sent = sentInfo_[slot];
+    if (std::strncmp(sent.data(), line, sent.size()) == 0) {
+        return;
+    }
+    std::snprintf(sent.data(), sent.size(), "%s", line);
+    sendText(out, line);
+}
+
+// Radio details beyond the TCI 2.1 VFO model. Standard commands are used where the spec has one
+// (DEVICE, DRIVE, SPLIT_ENABLE); the rest are "rig_" extensions. "-" means unknown.
+void TciSession::sendRadioInfo(const RigState& rig, ITciOutput& out) {
+    char line[kInfoLineSize];
+    char a[12];
+    char b[12];
+    std::snprintf(line, sizeof(line), "device:%s;", toString(rig.model));
+    sendIfChanged(0, line, out);
+    std::snprintf(line, sizeof(line), "rig_vfo:0,%s;", toString(rig.activeVfo));
+    sendIfChanged(1, line, out);
+    if (rig.rfPowerPercent) {
+        std::snprintf(line, sizeof(line), "drive:0,%ld;", std::lround(*rig.rfPowerPercent));
+        sendIfChanged(2, line, out);
+    }
+    std::snprintf(line, sizeof(line), "split_enable:0,%s;", rig.split ? "true" : "false");
+    sendIfChanged(3, line, out);
+    formatOptional(a, sizeof(a), rig.filterNumber ? std::optional<float>(*rig.filterNumber) : std::nullopt, "%.0f");
+    formatOptional(b, sizeof(b), rig.filterWidthHz ? std::optional<float>(*rig.filterWidthHz) : std::nullopt, "%.0f");
+    std::snprintf(line, sizeof(line), "rig_filter:0,%s,%s;", a, b);
+    sendIfChanged(4, line, out);
+    const char* tuner = !rig.tuner                      ? "-"
+                        : *rig.tuner == RigTuner::On     ? "on"
+                        : *rig.tuner == RigTuner::Tuning ? "tuning"
+                                                         : "off";
+    std::snprintf(line, sizeof(line), "rig_tuner:0,%s;", tuner);
+    sendIfChanged(5, line, out);
+    std::snprintf(line, sizeof(line), "rig_squelch:0,%s;",
+                  !rig.squelchOpen ? "-" : *rig.squelchOpen ? "open" : "closed");
+    sendIfChanged(6, line, out);
 }
 
 TciInputResult TciSession::onText(const char* data, size_t length, const SystemSnapshot& snapshot,
@@ -130,6 +179,18 @@ void TciSession::handle(const TciCommand& command, const SystemSnapshot& snapsho
         }
         nextSensorsMs_ = 0;
         sentLevelDbm_.reset();
+    } else if (command.is("tx_sensors_enable")) {
+        if (command.argCount < 1) {
+            return;
+        }
+        txSensorsEnabled_ = parseTciBool(command.args[0]);
+        txSensorsIntervalMs_ = kDefaultSensorsIntervalMs;
+        uint64_t interval = 0;
+        if (command.argCount >= 2 && parseTciUnsigned(command.args[1], interval)) {
+            txSensorsIntervalMs_ = static_cast<uint32_t>(
+                std::clamp<uint64_t>(interval, kMinSensorsIntervalMs, kMaxSensorsIntervalMs));
+        }
+        nextTxSensorsMs_ = 0;
     }
 }
 
@@ -158,6 +219,7 @@ void TciSession::onTick(const SystemSnapshot& snapshot, ITciOutput& out, uint64_
     const RigState& rig = snapshot.rig;
     if (!rig.connected) {
         stateSent_ = false;
+        sentInfo_ = {};
         return;
     }
     if (!stateSent_ || rig.frequencyHz != sentFrequencyHz_) {
@@ -171,6 +233,22 @@ void TciSession::onTick(const SystemSnapshot& snapshot, ITciOutput& out, uint64_
         sendTrx(snapshot, out);
     }
     stateSent_ = true;
+    sendRadioInfo(rig, out);
+
+    if (txSensorsEnabled_ && rig.transmitting && nowMs >= nextTxSensorsMs_) {
+        char po[12];
+        char swr[12];
+        char alc[12];
+        char comp[12];
+        char id[12];
+        formatOptional(po, sizeof(po), rig.txPowerWatts, "%.1f");
+        formatOptional(swr, sizeof(swr), rig.swr, "%.2f");
+        formatOptional(alc, sizeof(alc), rig.alc, "%.2f");
+        formatOptional(comp, sizeof(comp), rig.compressionDb, "%.1f");
+        formatOptional(id, sizeof(id), rig.drainCurrentA, "%.1f");
+        sendf(out, "rig_tx_meters:0,%s,%s,%s,%s,%s;", po, swr, alc, comp, id);
+        nextTxSensorsMs_ = nowMs + txSensorsIntervalMs_;
+    }
 
     if (sensorsEnabled_ && rig.signalDbm.has_value() && nowMs >= nextSensorsMs_) {
         const auto level = static_cast<int32_t>(std::lround(*rig.signalDbm));

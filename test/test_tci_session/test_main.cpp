@@ -204,6 +204,57 @@ void test_sensors_sent_only_when_enabled_at_interval() {
     TEST_ASSERT_TRUE(out.contains("rx_sensors:0,-60;"));
 }
 
+void test_radio_info_sent_on_connect_and_on_change() {
+    TciSession session;
+    RecordingOutput out;
+    SystemSnapshot snapshot = simulatedRig();
+    snapshot.rig.activeVfo = RigVfo::B;
+    snapshot.rig.filterNumber = 2;
+    snapshot.rig.filterWidthHz = 2400;
+    snapshot.rig.tuner = RigTuner::On;
+    snapshot.rig.rfPowerPercent = 49.6F;
+    session.onConnected(snapshot, out, 0);
+    TEST_ASSERT_TRUE(out.contains("device:Simulator;"));
+    TEST_ASSERT_TRUE(out.contains("rig_vfo:0,B;"));
+    TEST_ASSERT_TRUE(out.contains("drive:0,50;"));
+    TEST_ASSERT_TRUE(out.contains("split_enable:0,false;"));
+    TEST_ASSERT_TRUE(out.contains("rig_filter:0,2,2400;"));
+    TEST_ASSERT_TRUE(out.contains("rig_tuner:0,on;"));
+    TEST_ASSERT_TRUE(out.contains("rig_squelch:0,-;"));
+
+    out.lines.clear();
+    snapshot.rig.squelchOpen = false;
+    session.onTick(snapshot, out, 50);
+    TEST_ASSERT_EQUAL_UINT32(1, out.lines.size());
+    TEST_ASSERT_TRUE(out.contains("rig_squelch:0,closed;"));
+}
+
+void test_tx_meters_sent_only_when_enabled_and_transmitting() {
+    TciSession session;
+    RecordingOutput out;
+    RecordingSink sink;
+    SystemSnapshot snapshot = simulatedRig();
+    snapshot.rig.transmitting = true;
+    snapshot.rig.txPowerWatts = 87.0F;
+    snapshot.rig.swr = 1.25F;
+    snapshot.rig.alc = 0.5F;
+    snapshot.rig.drainCurrentA = 19.5F;
+    session.onConnected(snapshot, out, 0);
+    TEST_ASSERT_FALSE(out.contains("rig_tx_meters:0,87.0,1.25,0.50,-,19.5;"));
+
+    feed(session, "tx_sensors_enable:true,100;", snapshot, sink, out);
+    session.onTick(snapshot, out, 10);
+    TEST_ASSERT_TRUE(out.contains("rig_tx_meters:0,87.0,1.25,0.50,-,19.5;"));
+
+    out.lines.clear();
+    snapshot.rig.transmitting = false;
+    session.onTick(snapshot, out, 200);
+    TEST_ASSERT_TRUE(out.contains("trx:0,false;"));
+    for (const std::string& line : out.lines) {
+        TEST_ASSERT_TRUE(line.rfind("rig_tx_meters", 0) != 0);
+    }
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parser_splits_name_and_args_case_insensitively);
@@ -219,5 +270,7 @@ int main() {
     RUN_TEST(test_trx_true_never_requests_transmit);
     RUN_TEST(test_frequency_change_is_pushed_on_tick);
     RUN_TEST(test_sensors_sent_only_when_enabled_at_interval);
+    RUN_TEST(test_radio_info_sent_on_connect_and_on_change);
+    RUN_TEST(test_tx_meters_sent_only_when_enabled_and_transmitting);
     return UNITY_END();
 }

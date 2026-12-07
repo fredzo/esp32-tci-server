@@ -18,6 +18,11 @@ public:
     virtual bool setFrequency(uint64_t hz) = 0;
     virtual bool setMode(RigMode mode) = 0;
     virtual bool setPtt(bool enabled) = 0;
+    // Fake TX state for demos; only the simulator implements it, so a real radio is never keyed.
+    virtual bool simulateTx(bool enabled) {
+        (void)enabled;
+        return false;
+    }
 };
 
 }  // namespace ets

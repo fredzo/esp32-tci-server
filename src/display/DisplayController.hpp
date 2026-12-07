@@ -13,14 +13,15 @@
 #include "display/Canvas.hpp"
 #include "display/DisplayModel.hpp"
 #include "display/St7789Panel.hpp"
+#include "rig/IRigCommandSink.hpp"
 
 namespace ets {
 
 // Reads snapshots from the store only; never talks to USB, radio or network modules.
-// The BOOT button (GPIO0) cycles through the pages.
+// The BOOT button (GPIO0) cycles through the pages; a long press on the simulator fakes TX.
 class DisplayController {
 public:
-    explicit DisplayController(const RigStateStore& store) : store_(store) {}
+    DisplayController(const RigStateStore& store, IRigCommandSink& rigSink) : store_(store), rigSink_(rigSink) {}
     DisplayController(const DisplayController&) = delete;
     DisplayController& operator=(const DisplayController&) = delete;
 
@@ -44,7 +45,8 @@ private:
 
     static void taskEntry(void* context);
     void run();
-    bool buttonPressed();
+    bool buttonChanged();
+    bool handleButton(const SystemSnapshot& snapshot, uint64_t nowMs);
     void render(const SystemSnapshot& snapshot);
     void drawHeader(Canvas& canvas, const SystemSnapshot& snapshot);
     void drawMain(Canvas& canvas, const SystemSnapshot& snapshot);
@@ -52,13 +54,21 @@ private:
     void drawMeters(Canvas& canvas, const SystemSnapshot& snapshot);
     void drawSystem(Canvas& canvas, const SystemSnapshot& snapshot);
 
+    static constexpr uint64_t kLongPressMs = 600;
+
     const RigStateStore& store_;
+    IRigCommandSink& rigSink_;
     St7789Panel panel_;
     std::unique_ptr<uint16_t[], HeapCapsDeleter> frame_;
     MeterAnimator meter_;
     Page page_ = Page::Main;
     bool buttonLevel_ = true;
     uint8_t buttonStable_ = 0;
+    uint64_t pressedAtMs_ = 0;
+    bool longPress_ = false;
+    bool simulatedTx_ = false;
+    bool wasTransmitting_ = false;
+    bool autoMeters_ = false;
     TaskHandle_t task_ = nullptr;
     SemaphoreHandle_t frameLock_ = nullptr;
     std::atomic<int> requestedPage_{-1};
