@@ -44,7 +44,7 @@ so the whole chain can be developed and demonstrated on a desk.
 | **TX METERS** | **SYSTEM** |
 | ![TX METERS page](docs/screenshots/tx-meters.png) | ![SYSTEM page](docs/screenshots/system.png) |
 
-*Captured in simulator mode with the screenshot endpoint.*
+*Captured in simulator mode with the screenshot endpoint (TX METERS while holding BOOT).*
 
 - **Screenshot endpoint**: `GET http://<ip>:40001/screenshot` returns the current screen as a
   320×170 BMP; add `?page=0..3` (MAIN, RIG, TX METERS, SYSTEM) to switch page first, e.g.
