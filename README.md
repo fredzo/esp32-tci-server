@@ -5,9 +5,10 @@
 WebSocket on port `40001`). Any TCI client can then follow and tune the radio — for example the
 [Nest VFO](https://github.com/fredzo/nest-vfo), a rooted Google Nest thermostat turned into a VFO knob.
 
-```
- IC-7300 ──USB (CI-V)──► T-Display-S3 ──Wi-Fi / TCI──► Nest VFO, logging software, SDR apps...
-```
+[![Video: Nest VFO and ESP32 TCI server](https://img.youtube.com/vi/DkWFR3A6V00/hqdefault.jpg)](https://youtu.be/DkWFR3A6V00)
+
+IC-7300 ──USB (CI-V)──► T-Display-S3 ──Wi-Fi / TCI──►
+[Nest VFO](https://github.com/fredzo/nest-vfo), logging software, SDR apps...
 
 No radio on hand? The firmware falls back to a built-in **simulator** (3.632 MHz LSB, live S-meter),
 so the whole chain can be developed and demonstrated on a desk.
@@ -15,7 +16,8 @@ so the whole chain can be developed and demonstrated on a desk.
 ## Features
 
 - **TCI 2.1 server**: frequency (read/write), mode, RX/TX state and `rx_sensors` S-meter streaming.
-  Extensions for the Nest VFO, sent on change: `device`, `rig_vfo`, `rig_filter`, `rig_tuner`,
+  Extensions for the [Nest VFO](https://github.com/fredzo/nest-vfo), sent on
+  change: `device`, `rig_vfo`, `rig_filter`, `rig_tuner`,
   `rig_squelch`, `drive`, `split_enable`; and `rig_tx_meters` (Po, SWR, ALC, COMP, Id) while
   transmitting, once a client sends `tx_sensors_enable:true,<ms>;`.
 - **IC-7300 Mk1 over USB CI-V** (factory settings: address `94h`, transceive ON), auto-detected
@@ -23,7 +25,8 @@ so the whole chain can be developed and demonstrated on a desk.
   model ID, VFO frequency, mode, filter width, RX/TX, tuner, S-meter, squelch, RF power, split,
   Po, SWR, ALC, compression and drain current.
   Everything is **read-only except the frequency** — the firmware never keys the transmitter.
-- **Anti-aliased display** (Roboto Mono) with the same look as the Nest VFO: big frequency,
+- **Anti-aliased display** (Roboto Mono) with the same look as the
+  [Nest VFO](https://github.com/fredzo/nest-vfo): big frequency,
   waterfall-colored S-meter with LED-style fall-back and a 5 s violet peak hold.
 - **Status header** with icons: USB (PC / radio), Wi-Fi strength, battery level and external power.
 - **Four pages**, cycled with a short press on the **BOOT** button. On MAIN, the display switches
@@ -105,7 +108,8 @@ The PC and the radio cannot share the single USB port, so testing is split in la
    and the full IC-7300 driver against a fake radio (probe, polling, transceive frames, TX meters,
    link loss, read-only guarantee). No hardware needed.
 2. **Desk test with a PC** — board on USB: the simulator runs and the console stays available.
-   Check the pages, the Nest VFO (frequency both ways, S-meter) and the logs.
+   Check the pages, the [Nest VFO](https://github.com/fredzo/nest-vfo)
+   (frequency both ways, S-meter) and the logs.
 3. **Radio test on battery** — charge the LiPo, unplug the PC, then connect the radio through the
    powered OTG adapter. Without a console, diagnose on the device:
    - header **USB** icon turns green and the title shows `IC-7300`;
